@@ -9,4 +9,4 @@ copyfile(fullfile(matlabroot,'help','techdoc','matlab_env',...
 fileattrib('helptoc_template.xml','+w')
 edit('helptoc_template.xml')
 
-builddocsearchdb('C:\Users\dcostine\Dropbox\UTK\Research\AURA')
+builddocsearchdb(['C:\Users\' getenv('Username') '\Dropbox\UTK\Research\AURA'])

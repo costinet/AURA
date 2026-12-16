@@ -39,3 +39,4 @@ testConverters/PreviousApplications
 resources/
 state space analysis/parsers/@LTspiceCircuitParser/unknown/
 **/LTspice NetLists/unformatted/
+state space analysis/AURAdb/digitizers/plotDigitizer/settings/digitizerSetup.mat

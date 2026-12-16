@@ -34,6 +34,8 @@ function [tso,swveco] = phaseShiftMod(ts,swvec, phase, propName, propVal)
     end
 
     if tphi == 0
+        tso = ts;
+        swveco = swvec;
         return
     end
 

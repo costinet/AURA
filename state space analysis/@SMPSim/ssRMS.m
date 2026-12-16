@@ -47,13 +47,14 @@ function [rmsXs, rmsYs] = ssRMS(obj, Xss)
     %   x = [x, 1, q,   Ix^2, Iy^2]
 
     Sx = zeros(ns,ns^2);
+    Syq = zeros(nc,ns^2);
     for k =1:n+1
         if k<=n
             Aq(:,:,k) = kron(eye(ns),As(:,:,k)) + kron(As(:,:,k),eye(ns));
             Bq(:,:,k) = kron(eye(ns),Bs(:,:,k)*u(:,:,k)) + kron(Bs(:,:,k)*u(:,:,k),eye(ns));
     
     
-            Syq = zeros(nc,ns^2);
+            
             % for i = 1:nc
             %     ci = Cs(i,:,k);
             %     Syq(i,:,k) = kron(ci,ci);
@@ -71,7 +72,7 @@ function [rmsXs, rmsYs] = ssRMS(obj, Xss)
             % Syx(:,:,k) = 2*diag(Ds(:,:,k)*u(:,:,k))*Cs(:,:,k);
             Syx(:,:,k) = 2 * diag(Ds(:,:,k)*u(:,:,k)) ...
                 * Cs(:,:,k) * Is(:,:,k);
-            Syd(:,:,k) = Ds(:,:,k)*u(:,:,k).^2;
+            Syd(:,:,k) = (Ds(:,:,k)*u(:,:,k)).^2;
 
             for i=1:ns
                 % Sx(i,:,k) = kron(Is(i,:,k),Is(i,:,k));

@@ -1,6 +1,10 @@
-### v0.3.8
-- Added ssRMS and ssAvgsAndRMS to find waveform RMS values without timestepping expansion
-- Initial prototyping in createNetlist to validate against LTspice
+### v0.4.1
+- Minor fixes to findValidSteadyState and ssRMS calculations
+
+### v0.4
+- Moved to analytical jacobian calculation in findValidSteadyState
+- Fixed an issue with transformers where a component could occasionally be overwritten
+- Added enhanced tools for simplifying symmetric converters
 
 ### v0.3.6
 - Minor updates

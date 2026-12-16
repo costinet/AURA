@@ -13,7 +13,7 @@ function niter = findValidSteadyState(obj)
 %
 %   See also SMPSim, steadyState
 
-    niter = 1;
+    niter = 0;
 
 %     obj.steadyState;
     conv = obj.converter;
@@ -85,6 +85,7 @@ ts_hist = cell(10,1);
 ts_hist_idx = 1;
 
 while(1)
+    niter = niter+1;
     obj.steadyState;
 
     %% Discrete timepoint violation margin
@@ -342,6 +343,14 @@ while(1)
         if is_oscillating
             % If the code gets in here, it looks like we're
             % oscillating, so try to break out
+            if sum(obj.converter.fullts ~= 0,[1 2]) > obj.timingIntMaxGrowth*size(obj.converter.fullts,2)
+                % This section can repeatedly cause timing interval growth,
+                % so if we hit this recursively give up to not bog down any
+                % optimization loop running outside this function.
+                warning('exponential growth of timing possible, returning with failed solving')
+                niter = obj.maxItns;
+                return;
+            end
             if obj.finalRunMethod
                 obj.steadyState;
                 [~,ts,swinds] = obj.timeSteppingPeriod();
@@ -354,7 +363,7 @@ while(1)
                 eigs2tis(conv);
                 obj.steadyState;
                 if obj.debug2 == 1
-                    disp('Attempting to break oscilation with eigs2tis');
+                    disp('Attempting to break oscillation with eigs2tis');
                 end
             end
         end
@@ -376,25 +385,27 @@ while(1)
 %                 H.Children(i).Children(ind).Color = c((niter-1)*30+1,:);
 %             end
         end
-        
-        niter = niter+1;
-        
-        if ~obj.suppressIterationOutput
-            disp([niter sum(errBefore + errAfter, 'all')]);
-        end
 
-        
-        if(niter > obj.maxItns)
-            warning(['unable to solve valid Steady State within ' num2str(obj.maxItns) ' iterations'])
-            break;
-        end
-        
         if(~any(tsolve))
             error('timing not modified');
         end
+    end
+    
+    
+    
+    if ~obj.suppressIterationOutput
+        disp([niter sum(errBefore + errAfter, 'all')]);
+    end
+
+    
+    if(niter > obj.maxItns)
+        warning(['unable to solve valid Steady State within ' num2str(obj.maxItns) ' iterations'])
+        break;
+    end
+    
+
 
         
 
     end
-end
 end

@@ -57,6 +57,7 @@ classdef SMPSim < handle
 
         timeSteppingInit = 0;   
         finalRunMethod = 0; %0= eig2tis, 1=timestepping
+        timingIntMaxGrowth = 100; %Max multiplicaiton over initial timing intervals
 
         maxItns = 100;
 
@@ -173,7 +174,7 @@ classdef SMPSim < handle
         [ xs, t, ys, xd ] = simTransient(obj, nPeriods, Xss, tsteps)
         % [eta, Pout, Pin] = powerEff(obj,inComp,outComp) % In development
 
-        compareResultToLTSpice(sim, figNo, options)
+        [normErr] = compareResultToLTSpice(sim, figNo, options)
 
         %% Locally-defined methods
 

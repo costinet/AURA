@@ -13,7 +13,8 @@ function [ xs, t, ys, xd ] = simTransient(obj, nPeriods, Xss, tsteps)
 % 
 % simTransient(obj, nPeriods, Xss, tsteps) the additional tsteps
 % argument allows the user to specify the number of linearly-spaced points 
-% in the timing vector, t.
+% in the timing vector, t.  If tsteps==0, only the discrete sampling points xd will
+% be returned.
 
     if nargin < 3 || isempty(Xss) 
         Xss = obj.Xs(:,1);
@@ -28,9 +29,15 @@ function [ xs, t, ys, xd ] = simTransient(obj, nPeriods, Xss, tsteps)
         tsteps = round(tsteps);
     end
     
-    xs = zeros(nPeriods*tsteps,size(Xss,1));
-    ys = zeros(nPeriods*tsteps,size(obj.Cs,1));
-    t = zeros(nPeriods*tsteps,1);
+    if tsteps > 0
+        xs = zeros(nPeriods*tsteps,size(Xss,1));
+        ys = zeros(nPeriods*tsteps,size(obj.Cs,1));
+        t = zeros(nPeriods*tsteps,1);
+    else
+        xs = [];
+        ys = [];
+        t = [];
+    end
 
     xd = zeros(size(Xss,1),nPeriods);
 
@@ -50,12 +57,14 @@ function [ xs, t, ys, xd ] = simTransient(obj, nPeriods, Xss, tsteps)
     
     endPrd = 1;
     for i = 1:nPeriods
-        [ xsT, tT, ysT ] = simSinglePeriod(obj, Xss, tsteps);
-        xs(endPrd:endPrd+size(xsT,2)-1,:) = xsT';
-        t(endPrd:endPrd+numel(tT)-1,:) = tT' + t(max(1,endPrd-1));
-        ys(endPrd:endPrd+size(ysT,2)-1,:) = ysT';
-    
-        endPrd = endPrd+numel(tT);
+        if tsteps > 0
+            [ xsT, tT, ysT ] = simSinglePeriod(obj, Xss, tsteps);
+            xs(endPrd:endPrd+size(xsT,2)-1,:) = xsT';
+            t(endPrd:endPrd+numel(tT)-1,:) = tT' + t(max(1,endPrd-1));
+            ys(endPrd:endPrd+size(ysT,2)-1,:) = ysT';
+        
+            endPrd = endPrd+numel(tT);
+        end
         xd(:,i) = Xss;
         % Xss = xs(endPrd-1,:);
 
@@ -63,6 +72,10 @@ function [ xs, t, ys, xd ] = simTransient(obj, nPeriods, Xss, tsteps)
         % minimize cumulative error across subinterval transitions/periods.
         Xss = PHIaug*[Xss; 1];
         Xss = obj.IHC*Xss(1:end-1);
+
+        if i == nPeriods
+            xd = [xd, Xss];
+        end
     end
 
     if exist('Xss_stored', 'var')
