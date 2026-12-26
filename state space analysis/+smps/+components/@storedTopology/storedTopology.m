@@ -48,8 +48,8 @@ classdef storedTopology < handle
 
             if ~isempty(parser)
                 if isa(parser,"modularCircuitParser")
-                    obj.baseParser = storedTopology(name, 'base' , parser.baseParser);
-                    obj.moduleParser = storedTopology(name, 'module' , parser.moduleParser);
+                    obj.baseParser = smps.components.storedTopology(name, 'base' , parser.baseParser);
+                    obj.moduleParser = smps.components.storedTopology(name, 'module' , parser.moduleParser);
                     obj.sheetConnectorOutSym = parser.sheetConnectorOutSym;
                     obj.sheetConnectorInSym = parser.sheetConnectorInSym;
                     obj.sheetConnectorOutFormat = parser.sheetConnectorOutFormat;

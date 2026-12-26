@@ -124,6 +124,7 @@ classdef componentTableData
                 elseif ~strcmp(obj.name, param.name)
                     tf = false; 
                 elseif (~isempty(param.conditions) && isempty(obj.conditions)) ...
+                        || numel(obj.conditions) ~= numel(param.conditions) ...
                         || ~all(strcmp(obj.conditions, param.conditions))
                     tf = false; 
                 else
@@ -134,22 +135,35 @@ classdef componentTableData
                     paramTF = false; return
                 else
                     paramTF = true;
+                    if ~isempty(obj.componentType)
+                        curPrefixes = obj.componentType.SIprefixes;
+                    elseif ~isempty(param.componentType)
+                        curPrefixes = param.componentType.SIprefixes;
+                    else
+                        curPrefixes = smps.components.transistor().SIprefixes;
+                    end
+                    if ~isempty(param.componentType)
+                        newPrefixes = param.componentType.SIprefixes;
+                    else
+                        newPrefixes = curPrefixes;
+                    end
+
                     if isempty(obj.multiplier)
                         curData = [obj.max, obj.typ, obj.min];
                     else
                         if strcmp(class(obj.multiplier), 'cell')
-                            curData = [obj.max, obj.typ, obj.min]*obj.componentType.SIprefixes(obj.multiplier{:});
+                            curData = [obj.max, obj.typ, obj.min]*curPrefixes(obj.multiplier{:});
                         else
-                            curData = [obj.max, obj.typ, obj.min]*obj.componentType.SIprefixes(obj.multiplier);
+                            curData = [obj.max, obj.typ, obj.min]*curPrefixes(obj.multiplier);
                         end
                     end
-                    if isempty(obj.multiplier)
+                    if isempty(param.multiplier)
                         newData = [param.max, param.typ, param.min];
                     else
                         if strcmp(class(param.multiplier), 'cell')
-                            newData = [param.max, param.typ, param.min]*param.componentType.SIprefixes(param.multiplier{:});
+                            newData = [param.max, param.typ, param.min]*newPrefixes(param.multiplier{:});
                         else
-                            newData = [param.max, param.typ, param.min]*param.componentType.SIprefixes(param.multiplier);
+                            newData = [param.max, param.typ, param.min]*newPrefixes(param.multiplier);
                         end
                     end
 
@@ -178,7 +192,17 @@ classdef componentTableData
             obj.baseUnit = orig.baseUnit;
             obj.multiplier = orig.multiplier;
 
-            obj.componentType = orig.componentType;
+            if startsWith(class(orig.componentType), 'smps.')
+                obj.componentType = orig.componentType;
+            elseif strcmp(class(orig.componentType), 'capacitor')
+                obj.componentType = smps.components.capacitor();
+            elseif strcmp(class(orig.componentType), 'transistor')
+                obj.componentType = smps.components.transistor();
+            elseif strcmp(class(orig.componentType), 'storedTopology')
+                obj.componentType = smps.components.storedTopology();
+            else
+                obj.componentType = orig.componentType;
+            end
         end
     end
 

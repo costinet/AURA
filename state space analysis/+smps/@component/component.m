@@ -26,8 +26,8 @@ classdef  component < handle
     end
     
     properties (Hidden, Transient, Constant)
-        signalTypes = {'Capacitance', 'Voltage', 'Current', 'Resistance', 'Energy', 'Charge', 'Temperature', 'Thermal Resistance', 'Time', 'Transconductance', 'Inductance', 'Flux Density'};
-        signalUnits = {'F','V','A','Ohm','J','C',[char(176) 'C'],[char(176) 'C/W'], 's', 'A/V', 'H', 'T'};
+        signalTypes = {'Capacitance', 'Voltage', 'Current', 'Resistance', 'Energy', 'Charge', 'Temperature', 'Thermal Resistance', 'Time', 'Transconductance', 'Inductance', 'Flux Density', 'Power'};
+        signalUnits = {'F','V','A','Ohm','J','C',[char(176) 'C'],[char(176) 'C/W'], 's', 'A/V', 'H', 'T', 'W'};
         SIprefixes = containers.Map({'f','p','n',[char(181)],'m','','k','M','G','T'}, ...
                                     [1e-15 1e-12 1e-9 1e-6 1e-3 1e0 1e3 1e6 1e9 1e12]);    
     end
@@ -41,7 +41,7 @@ classdef  component < handle
     end
     
     methods
-        UIFigure = datasheet(obj)
+        UIFigure = datasheet(obj, varargin)
     end
     
     methods
@@ -239,19 +239,23 @@ classdef  component < handle
             end
         end
      
-        function addGraph(obj, graph)
+        function addGraph(obj, graph, mergeMode)
+            if nargin < 3
+                mergeMode = 3; % non-interactive merge by default
+            end
 %             assert(length(graph)==1, 'addGraph() can only be used with a single graph at a time');
              if length(graph) > 1
                 for i = 1:length(graph)
-                    obj.addGraph(graph(i));
+                    obj.addGraph(graph(i), mergeMode);
                 end
+                return
             end
             if strcmp(class(graph), 'smps.components.componentPlotData')
                 %
             elseif strcmp(class(graph), 'componentPlotData')
                 graph = smps.components.componentPlotData(obj,graph);
             else
-                error([class(obj) '.addParameter() not defined for inputs of type ' class(graph) ]);
+                error([class(obj) '.addGraph() not defined for inputs of type ' class(graph) ]);
             end
 
             if isempty(obj.graphs)
@@ -264,13 +268,17 @@ classdef  component < handle
                     obj.graphs(length(obj.graphs)+1) = graph; 
                     obj.upDated = 1;
                 elseif ~any(sameData)
-                    % Existing plot, but new data
-                    % obj.graphs(length(obj.graphs)+1) = graph; 
-                    % warning(['Adding a duplicate plot for ', graph.title]);
-                    
-                    obj.graphs(find(samePlots,1)).merge(graph);
+                    % Existing plot, but new data - protect manually edited plots during automated mergeMode==3
+                    idx = find(samePlots, 1);
+                    eds = obj.graphs(idx).dataSource;
+                    isManual = isstruct(eds) && isfield(eds, 'extractionMethod') && ...
+                        contains(char(eds.extractionMethod), 'manual', 'IgnoreCase', true);
+                    if isManual && mergeMode == 3
+                        % Preserve user's hand-curated plot against automated batch overwrite
+                        return;
+                    end
+                    obj.graphs(idx) = obj.graphs(idx).merge(graph, mergeMode);
                     obj.upDated = 1;
-                    
                 else
                     % Plot already present, do nothing
                 end
@@ -278,9 +286,27 @@ classdef  component < handle
 
         end
 
+        function edFig = editGraph(obj, graphIdx, varargin)
+            %EDITGRAPH Open interactive datasheet comparison & curve editor for graph graphIdx.
+            assert(graphIdx >= 1 && graphIdx <= numel(obj.graphs), ...
+                'Graph index %d out of bounds (1..%d).', graphIdx, numel(obj.graphs));
+            edFig = smps.components.editPlotWithDatasheet(obj, graphIdx, varargin{:});
+        end
+
         function replaceGraph(obj, ind, graph)
             assert(length(obj.graphs) >= ind, 'Cannot replace nonexistant graph')
             obj.graphs(ind) = graph;
+            obj.upDated = 1;
+        end
+
+        function setGraphs(obj, newGraphs)
+            obj.graphs = newGraphs;
+            obj.upDated = 1;
+        end
+
+        function setParameters(obj, newParams)
+            obj.parameters = newParams;
+            obj.upDated = 1;
         end
 
          function replaceParam(obj, newParam)

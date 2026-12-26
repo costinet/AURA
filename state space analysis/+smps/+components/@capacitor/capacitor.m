@@ -77,11 +77,11 @@ classdef capacitor < smps.component
                         if valid
                             if length(varargin{i+1}) == 1 && isnumeric(varargin{i+1})
                                 % single value --  typical
-                                param = componentTableData(capacitor,name,varargin{i+1},[],[],[]);
+                                param = smps.components.componentTableData(obj,name,varargin{i+1},[],[],[]);
                                 obj.addParameter(param);
                             elseif length(varargin{i+1}) == 3 && isnumeric(varargin{i+1})
                                 % three values == [min typ max]
-                                param = componentTableData(transistor,name,varargin{i+1}(2),varargin{i+1}(3),varargin{i+1}(1),[]);
+                                param = smps.components.componentTableData(obj,name,varargin{i+1}(2),varargin{i+1}(3),varargin{i+1}(1),[]);
                                 obj.addParameter(param);
                             else
                                 error('not defined 2');

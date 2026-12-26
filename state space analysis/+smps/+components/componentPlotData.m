@@ -25,6 +25,9 @@ classdef componentPlotData
         SIUnits
         conversionEps = 1e-8; %relative change in data acceptable from sync
         dim = 2
+        axisLimits = []
+        dataSource = struct('type', 'unknown', 'pdfFile', '', 'sha256', '', ...
+            'page', [], 'plotBox', [], 'figureId', '', 'extractionMethod', '')
     end
     
     properties (Dependent, Hidden)
@@ -91,7 +94,7 @@ classdef componentPlotData
                 obj.dataLabels  = dP.dataLabels;
                 obj.testConditions = dP.testConditions;
                 obj.title = dP.getPlotTitle('short');
-            elseif nargin == 2 && isa(varargin{1}, 'componentPlotData') || isa(varargin{1}, 'smps.components.componentPlotData')
+            elseif nargin == 2 && (isa(varargin{1}, 'componentPlotData') || isa(varargin{1}, 'smps.components.componentPlotData'))
                 dP = varargin{1};
                 obj.plotData = dP.plotData;
                 obj.SIUnits  = dP.SIUnits;
@@ -100,6 +103,12 @@ classdef componentPlotData
                 obj.dataLabels  = dP.dataLabels;
                 obj.testConditions = dP.testConditions;
                 obj.title = dP.title;
+                if isprop(dP, 'axisLimits')
+                    obj.axisLimits = dP.axisLimits;
+                end
+                if isprop(dP, 'dataSource')
+                    obj.dataSource = dP.dataSource;
+                end
             end
 
         end
@@ -113,18 +122,8 @@ classdef componentPlotData
 
           
                      
-           xM = obj.componentType.defaultMultipliers(strcmpi(isParamOf(obj.componentType,obj.xSignal), obj.componentType.knownParams));
-           xMn = obj.componentType.SIprefixes(xM{1});
-           try
-               yM = obj.componentType.defaultMultipliers(strcmpi(isParamOf(obj.componentType,obj.ySignal),obj.componentType.knownParams));
-               if isempty(yM)
-                   yM = obj.componentType.defaultMultipliers(strcmpi(obj.dataLabels{1}, obj.componentType.knownParams));
-               end
-               yMn = obj.componentType.SIprefixes(yM{1});
-           catch
-               yMn=1;
-               yM = {''};
-           end
+           [~, xM_str, xMn] = obj.resolveSignalUnitAndMult(obj.xSignal, {});
+           [~, yM_str, yMn] = obj.resolveSignalUnitAndMult(obj.ySignal, obj.dataLabels);
            for i=1:obj.nTraces
 
                if strcmp(obj.axisType{1}, 'log')
@@ -142,8 +141,7 @@ classdef componentPlotData
                if size(obj.plotData{i},2) == 2
                     plot(axes, xData, yData, '-o');
                else
-                   zM = obj.componentType.defaultMultipliers(strcmpi(isParamOf(obj.componentType,obj.zSignal), obj.componentType.knownParams));
-                   zMn = obj.componentType.SIprefixes(zM{1});
+                   [~, zM_str, zMn] = obj.resolveSignalUnitAndMult(obj.zSignal, obj.dataLabels);
                    if numel(obj.axisType) >= 3 && strcmp(obj.axisType{3}, 'log')
                        zData = abs(obj.plotData{i}(:,3)/zMn);
                    else
@@ -185,11 +183,26 @@ classdef componentPlotData
                grid(axes, 'on');
            end
            
-           xlabel(axes, [obj.xLabel, ' [', xM{1}, obj.xUnit, ']']);
-           ylabel(axes, [obj.yLabel, ' [', yM{1}, obj.yUnit, ']']);
+           xU_str = obj.xUnit;
+           yU_str = obj.yUnit;
+           if isempty(xU_str)
+               xlabel(axes, obj.xLabel);
+           else
+               xlabel(axes, [obj.xLabel, ' [', xM_str, xU_str, ']']);
+           end
+           if isempty(yU_str)
+               ylabel(axes, obj.yLabel);
+           else
+               ylabel(axes, [obj.yLabel, ' [', yM_str, yU_str, ']']);
+           end
 
            if size(obj.plotData{1},2) >= 3
-               zlabel(axes, [obj.zLabel, ' [', zM{1}, obj.zUnit, ']']);
+               zU_str = obj.zUnit;
+               if isempty(zU_str)
+                   zlabel(axes, obj.zLabel);
+               else
+                   zlabel(axes, [obj.zLabel, ' [', zM_str, zU_str, ']']);
+               end
            end
            
         end
@@ -266,24 +279,15 @@ classdef componentPlotData
         end
         
         function xU = get.xUnit(obj)
-            xU = obj.componentType.defaultUnits(strcmpi(obj.componentType.knownParams, obj.xSignal));
-            xU = xU{1};
+            [xU, ~, ~] = obj.resolveSignalUnitAndMult(obj.xSignal, {});
         end
 
         function yU = get.yUnit(obj)
-            yU = obj.componentType.defaultUnits(strcmpi(obj.componentType.knownParams, obj.ySignal));
-            if isempty(yU)
-               yU = obj.componentType.defaultUnits(strcmpi(obj.componentType.knownParams, obj.dataLabels{1}));
-            end
-            yU = yU{1};
+            [yU, ~, ~] = obj.resolveSignalUnitAndMult(obj.ySignal, obj.dataLabels);
         end    
 
         function zU = get.zUnit(obj)
-            zU = obj.componentType.defaultUnits(strcmpi(obj.componentType.knownParams, obj.zSignal));
-            if isempty(zU)
-               zU = obj.componentType.defaultUnits(strcmpi(obj.componentType.knownParams, obj.dataLabels{1}));
-            end
-            zU = zU{1};
+            [zU, ~, ~] = obj.resolveSignalUnitAndMult(obj.zSignal, obj.dataLabels);
         end  
         
         function xU = get.xSI(obj)
@@ -367,28 +371,46 @@ classdef componentPlotData
                     plotTF = true;
                 end
 
+                % Keep physically distinct figures on the same datasheet separate
+                % even when they share generic titles/labels (e.g. Isd vs Vsd at 25C vs 125C).
+                if plotTF && isstruct(obj.dataSource) && isstruct(graph.dataSource) ...
+                        && isfield(obj.dataSource, 'page') && isfield(graph.dataSource, 'page') ...
+                        && isfield(obj.dataSource, 'plotBox') && isfield(graph.dataSource, 'plotBox') ...
+                        && ~isempty(obj.dataSource.page) && ~isempty(graph.dataSource.page) ...
+                        && numel(obj.dataSource.plotBox) == 4 && numel(graph.dataSource.plotBox) == 4
+                    if obj.dataSource.page ~= graph.dataSource.page || ...
+                            max(abs(double(obj.dataSource.plotBox(:)) - double(graph.dataSource.plotBox(:)))) > 12
+                        plotTF = false;
+                    end
+                end
+
                 if ~plotTF
                     exact = false; return
                 else
+                    if ~isequal(size(obj.plotData), size(graph.plotData))
+                        exact = false; return;
+                    end
                     exact = true;
                     for i = 1:length(obj.plotData)
+                        if ~isequal(size(obj.plotData{i}), size(graph.plotData{i}))
+                            exact = false; return;
+                        end
                         % Due to storing online and returning, some
                         % resolution may be lost, so check for less then
                         % 1e-6 % difference in values
-                        exact =  all(size(obj.plotData) == size(graph.plotData)) && ...
-                            all(cellfun(@isequal,cellfun(@size,obj.plotData,'UniformOutput',false),cellfun(@size,graph.plotData,'UniformOutput',false)) )&& ...
-                            all([exact ...
-                            all(abs(obj.plotData{i} - graph.plotData{i})./max(abs(graph.plotData{i}),eps) < obj.conversionEps | ...
-                                (isnan(obj.plotData{i}) & isnan(graph.plotData{i}))) ...
-                            ]);
+                        exact = exact && all(all(abs(obj.plotData{i} - graph.plotData{i})./max(abs(graph.plotData{i}),eps) < obj.conversionEps | ...
+                                (isnan(obj.plotData{i}) & isnan(graph.plotData{i}))));
+                        if ~exact
+                            return;
+                        end
                     end
                 end
             end
         end
         
-        function merge(obj, newGraph, mode)
-            if nargin ==2
-                mode = 0;
+        function obj = merge(obj, newGraph, mode)
+            if nargin == 2
+                mode = 3; % non-interactive merge by default
             end
             
             %mode == 0 --> graphical
@@ -419,15 +441,15 @@ classdef componentPlotData
             mergedGraph = smps.components.componentPlotData(obj.componentType, obj);
             
             for i = find(newCurves)
-                sameLabel = find(strcmp(newGraph.dataLabels, obj.dataLabels(i)));
-                if sameLabel
+                sameLabel = find(strcmp(obj.dataLabels, newGraph.dataLabels{i}), 1);
+                if ~isempty(sameLabel)
                    %We already have the curve, but the new graph has different data
                    mergedGraph.plotData{sameLabel} = unique(sortrows([obj.plotData{sameLabel}; newGraph.plotData{i}], 1), 'rows');
                 else
                     % The label is different, so it may be a new curve on
                     % the same plot
                      mergedGraph.plotData{end+1} = newGraph.plotData{i};
-                     mergedGraph.dataLabels{end+1} =  newGraph.dataLabels{end+1};
+                     mergedGraph.dataLabels{end+1} = newGraph.dataLabels{i};
                 end
                 mergedTestConditions = [obj.testConditions;newGraph.testConditions];
                 if ~isempty(mergedTestConditions)
@@ -471,6 +493,89 @@ classdef componentPlotData
     end
 
     methods (Hidden)
+        function [unitStr, multPrefix, multVal] = resolveSignalUnitAndMult(obj, signalStr, fallbackLabels)
+            %RESOLVESIGNALUNITANDMULT Robust unit/multiplier lookup with zero crashes.
+            %   Priority:
+            %     1. signalStr via isParamOf (knownParams + paramDict aliases like 'Capacitance')
+            %     2. All fallbackLabels (full label and prefix before '_'/'='/' '/digits)
+            %     3. Generic component.signalTypes category ('Voltage', 'Energy', etc.)
+            %     4. Safe fallback ('', '', 1)
+            unitStr = '';
+            multPrefix = '';
+            multVal = 1;
+            if isempty(obj.componentType)
+                return;
+            end
+            ct = obj.componentType;
+
+            % 1. Direct or aliased knownParams lookup on signalStr
+            if nargin >= 2 && ~isempty(signalStr)
+                sigTrim = strtrim(char(signalStr));
+                if ~isempty(sigTrim)
+                    try
+                        [canon, valid] = isParamOf(ct, sigTrim);
+                        if valid
+                            idx = find(strcmpi(ct.knownParams, canon), 1);
+                            if ~isempty(idx)
+                                unitStr = ct.defaultUnits{idx};
+                                multPrefix = ct.defaultMultipliers{idx};
+                                if isKey(ct.SIprefixes, multPrefix)
+                                    multVal = ct.SIprefixes(multPrefix);
+                                end
+                                return;
+                            end
+                        end
+                    catch
+                    end
+                end
+            end
+
+            % 2. Scan all fallbackLabels (before generic signalTypes so 'Energy' + 'Eon' -> µJ!)
+            if nargin >= 3 && ~isempty(fallbackLabels)
+                if ~iscell(fallbackLabels)
+                    fallbackLabels = cellstr(fallbackLabels);
+                end
+                for k = 1:numel(fallbackLabels)
+                    lbl = strtrim(char(fallbackLabels{k}));
+                    if isempty(lbl), continue; end
+                    candidates = {lbl};
+                    baseTok = regexp(lbl, '^([A-Za-z]+)', 'tokens', 'once');
+                    if ~isempty(baseTok) && ~strcmp(baseTok{1}, lbl)
+                        candidates{end+1} = baseTok{1}; %#ok<AGROW>
+                    end
+                    for ci = 1:numel(candidates)
+                        try
+                            [canon, valid] = isParamOf(ct, candidates{ci});
+                            if valid
+                                idx = find(strcmpi(ct.knownParams, canon), 1);
+                                if ~isempty(idx)
+                                    unitStr = ct.defaultUnits{idx};
+                                    multPrefix = ct.defaultMultipliers{idx};
+                                    if isKey(ct.SIprefixes, multPrefix)
+                                        multVal = ct.SIprefixes(multPrefix);
+                                    end
+                                    return;
+                                end
+                            end
+                        catch
+                        end
+                    end
+                end
+            end
+
+            % 3. Generic component.signalTypes category lookup ('Voltage', 'Energy', etc.)
+            if nargin >= 2 && ~isempty(signalStr)
+                sigTrim = strtrim(char(signalStr));
+                idxS = find(strcmpi(ct.signalTypes, sigTrim), 1);
+                if ~isempty(idxS)
+                    unitStr = ct.signalUnits{idxS};
+                    multPrefix = '';
+                    multVal = 1;
+                    return;
+                end
+            end
+        end
+
         function obj = loadshim(obj, orig)
             % Shim method for loading outdated versions of the class by
             % copying into all parameters.
@@ -480,11 +585,30 @@ classdef componentPlotData
             obj.dataLabels  = orig.dataLabels;
             obj.title = orig.title;
    
-            obj.componentType = orig.componentType;
+            if startsWith(class(orig.componentType), 'smps.')
+                obj.componentType = orig.componentType;
+            elseif strcmp(class(orig.componentType), 'capacitor')
+                obj.componentType = smps.components.capacitor();
+            elseif strcmp(class(orig.componentType), 'transistor')
+                obj.componentType = smps.components.transistor();
+            elseif strcmp(class(orig.componentType), 'storedTopology')
+                obj.componentType = smps.components.storedTopology();
+            else
+                obj.componentType = orig.componentType;
+            end
    
             obj.axisLabels = orig.axisLabels;
             obj.axisType = orig.axisType;
             obj.SIUnits = orig.SIUnits;
+            if isprop(orig, 'axisLimits') && ~isempty(orig.axisLimits)
+                obj.axisLimits = orig.axisLimits;
+            end
+            if isprop(orig, 'dataSource') && isstruct(orig.dataSource) && ~isempty(orig.dataSource)
+                obj.dataSource = orig.dataSource;
+            else
+                obj.dataSource = struct('type', 'unknown', 'pdfFile', '', 'sha256', '', ...
+                    'page', [], 'plotBox', [], 'figureId', '', 'extractionMethod', '');
+            end
         end
     end
 end

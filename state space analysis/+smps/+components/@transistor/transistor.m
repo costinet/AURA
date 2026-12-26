@@ -21,16 +21,16 @@ classdef transistor < smps.component
 %         defaultMultipliers = {'','','','','','','m','','','µ','µ','m','m','n','n','n','n','n','µ','','p','p','p','p','p','p','µ','µ','µ','','','','','','n','n','n','n','',''}
 %         paramDict = containers.Map({'Bv','Bvdss','Vdsmax','Vd','Vf','Vgsth','Idspulse','Isdpulse','Ileak','Idsleak','Idleak','Ron','Rdson','Rgint','Qgate','Qm','Qds','Irrm','Irrmax','Irrpk'},{'Drain-Source Voltage','Drain-Source Voltage','Drain-Source Voltage','Source-Drain Voltage','Source-Drain Voltage','Gate Threshold Voltage','Pulsed Drain-Source Current','Pulsed Source-Drain Current','Drain-Source Leakage Current','Drain-Source Leakage Current','Drain-Source Leakage Current','Drain-Source On-State Resistance','Drain-Source On-State Resistance','Internal Gate Resistance','Total Gate Charge','Gate-Drain Charge','Output Charge','Peak Reverse Recovery Current','Peak Reverse Recovery Current','Peak Reverse Recovery Current'})
 %         paramNames = {'Drain-Source Voltage','Source-Drain Voltage','Gate-Source Voltage','Gate Threshold Voltage','Drain-Source Current','Source-Drain Current','Gate Current','Pulsed Drain-Source Current','Pulsed Source-Drain Current','Gate-Source Leakage Current','Drain-Source Leakage Current','Drain-Source On-State Resistance','Internal Gate Resistance','Total Gate Charge','Gate-Source Charge','Gate-Drain Charge','Output Charge','Reverse Recovery Charge','Reverse Recovery Time','Peak Reverse Recovery Current','Output Capacitance','Input Capacitance','Reverse Transfer Capacitance','Gate-Drain Capacitance','Drain-Source Capacitance','Gate-Source Capacitance','Turn-on Energy','Turn-off Energy','Coss Stored Energy','Junction-Case Thermal Resistance','Junction-Board Thermal Resistance','Junction-Ambient Thermal Resistance','Power Dissipation','Transconductance','Rise Time','Turn-On Delay Time','Fall Time','Turn-Off Delay Time','Junction Temperature','Case Temperature'}'
-       % knownParams = {'Vds','Vsd','Vgs','Vth','Ids','Isd','Ig','Idpulse','Ispulse','Igss','Idss','Rds','Rg','Qg','Qgs','Qgd','Qoss','Qrr','Trr','Irr','Coss','Ciss','Crss','Cgd','Cds','Cgs','Eon','Eoff','Eoss','Rthjc','Rthjb','Rthja','Pd','Gfs','Tr','Tdon','Tf','Tdoff','Tj','Tc','X','Y','T'}
-       %  defaultUnits = {'V','V','V','V','A','A','A','A','A','A','A','Ohm','Ohm','C','C','C','C','C','s','A','F','F','F','F','F','F','J','J','J','°C/W','°C/W','°C/W','W','A/V','s','s','s','s','°C','°C','m','m','m'}
-       %  defaultMultipliers = {'','','','','','','m','','','µ','µ','m','m','n','n','n','n','n','µ','','p','p','p','p','p','p','µ','µ','µ','','','','','','n','n','n','n','','','m','m','m'}
+       % knownParams = {'Vds','Vsd','Vgs','Vth','Ids','Isd','Ig','Idpulse','Ispulse','Igss','Idss','Rds','Rg','Qg','Qgs','Qgd','Qoss','Qrr','Trr','Irr','Coss','Ciss','Crss','Cgd','Cds','Cgs','Eon','Eoff','Eoss','Rthjc','Rthjb','Rthja','Pd','Gfs','Tr','Tdon','Tf','Tdoff','Tj','Tc','X','Y','T','Tp','Zthjc'}
+       %  defaultUnits = {'V','V','V','V','A','A','A','A','A','A','A','Ohm','Ohm','C','C','C','C','C','s','A','F','F','F','F','F','F','J','J','J','°C/W','°C/W','°C/W','W','A/V','s','s','s','s','°C','°C','m','m','m','s','°C/W'}
+       %  defaultMultipliers = {'','','','','','','m','','','µ','µ','m','m','n','n','n','n','n','µ','','p','p','p','p','p','p','µ','µ','µ','','','','','','n','n','n','n','','','m','m','m','',''}
        %  paramDict = containers.Map({'Bv','Bvdss','Vdsmax','Vd','Vf','Vgsth','Idspulse','Isdpulse','Ileak','Idsleak','Idleak','Ron','Rdson','Rgint','Qgate','Qm','Qds','Irrm','Irrmax','Irrpk','Cjo','W','L','Z','H'},{'Drain-Source Voltage','Drain-Source Voltage','Drain-Source Voltage','Source-Drain Voltage','Source-Drain Voltage','Gate Threshold Voltage','Pulsed Drain-Source Current','Pulsed Source-Drain Current','Drain-Source Leakage Current','Drain-Source Leakage Current','Drain-Source Leakage Current','Drain-Source On-State Resistance','Drain-Source On-State Resistance','Internal Gate Resistance','Total Gate Charge','Gate-Drain Charge','Output Charge','Peak Reverse Recovery Current','Peak Reverse Recovery Current','Peak Reverse Recovery Current','Output Capacitance','Width','Length','Thickness','Thickness'})
-       %  paramNames = {'Drain-Source Voltage','Source-Drain Voltage','Gate-Source Voltage','Gate Threshold Voltage','Drain-Source Current','Source-Drain Current','Gate Current','Pulsed Drain-Source Current','Pulsed Source-Drain Current','Gate-Source Leakage Current','Drain-Source Leakage Current','Drain-Source On-State Resistance','Internal Gate Resistance','Total Gate Charge','Gate-Source Charge','Gate-Drain Charge','Output Charge','Reverse Recovery Charge','Reverse Recovery Time','Peak Reverse Recovery Current','Output Capacitance','Input Capacitance','Reverse Transfer Capacitance','Gate-Drain Capacitance','Drain-Source Capacitance','Gate-Source Capacitance','Turn-on Energy','Turn-off Energy','Coss Stored Energy','Junction-Case Thermal Resistance','Junction-Board Thermal Resistance','Junction-Ambient Thermal Resistance','Power Dissipation','Transconductance','Rise Time','Turn-On Delay Time','Fall Time','Turn-Off Delay Time','Junction Temperature','Case Temperature','Width','Length','Thickness'}
-       knownParams = {'Vds','Vsd','Vgs','Vth','Ids','Isd','Ig','Idpulse','Ispulse','Igss','Idss','Rds','Rg','Qg','Qgs','Qgd','Qoss','Qrr','Trr','Irr','Coss','Ciss','Crss','Cgd','Cds','Cgs','Eon','Eoff','Eoss','Rthjc','Rthjb','Rthja','Pd','Gfs','Tr','Tdon','Tf','Tdoff','Tj','Tc','X','Y','T'}
-       defaultUnits = {'V','V','V','V','A','A','A','A','A','A','A','Ohm','Ohm','C','C','C','C','C','s','A','F','F','F','F','F','F','J','J','J','°C/W','°C/W','°C/W','W','A/V','s','s','s','s','°C','°C','m','m','m'}
-       defaultMultipliers = {'','','','','','','m','','','µ','µ','m','m','n','n','n','n','n','µ','','p','p','p','p','p','p','µ','µ','µ','','','','','','n','n','n','n','','','m','m','m'}
+       %  paramNames = {'Drain-Source Voltage','Source-Drain Voltage','Gate-Source Voltage','Gate Threshold Voltage','Drain-Source Current','Source-Drain Current','Gate Current','Pulsed Drain-Source Current','Pulsed Source-Drain Current','Gate-Source Leakage Current','Drain-Source Leakage Current','Drain-Source On-State Resistance','Internal Gate Resistance','Total Gate Charge','Gate-Source Charge','Gate-Drain Charge','Output Charge','Reverse Recovery Charge','Reverse Recovery Time','Peak Reverse Recovery Current','Output Capacitance','Input Capacitance','Reverse Transfer Capacitance','Gate-Drain Capacitance','Drain-Source Capacitance','Gate-Source Capacitance','Turn-on Energy','Turn-off Energy','Coss Stored Energy','Junction-Case Thermal Resistance','Junction-Board Thermal Resistance','Junction-Ambient Thermal Resistance','Power Dissipation','Transconductance','Rise Time','Turn-On Delay Time','Fall Time','Turn-Off Delay Time','Junction Temperature','Case Temperature','Width','Length','Thickness','Pulse Width','Transient Thermal Impedance'}
+       knownParams = {'Vds','Vsd','Vgs','Vth','Ids','Isd','Ig','Idpulse','Ispulse','Igss','Idss','Rds','Rg','Qg','Qgs','Qgd','Qoss','Qrr','Trr','Irr','Coss','Ciss','Crss','Cgd','Cds','Cgs','Eon','Eoff','Eoss','Rthjc','Rthjb','Rthja','Pd','Gfs','Tr','Tdon','Tf','Tdoff','Tj','Tc','X','Y','T','Tp','Zthjc'}
+       defaultUnits = {'V','V','V','V','A','A','A','A','A','A','A','Ohm','Ohm','C','C','C','C','C','s','A','F','F','F','F','F','F','J','J','J','°C/W','°C/W','°C/W','W','A/V','s','s','s','s','°C','°C','m','m','m','s','°C/W'}
+       defaultMultipliers = {'','','','','','','m','','','µ','µ','m','m','n','n','n','n','n','µ','','p','p','p','p','p','p','µ','µ','µ','','','','','','n','n','n','n','','','m','m','m','',''}
        paramDict = containers.Map({'Bv','Bvdss','Vdsmax','Vd','Vf','Vgsth','Idspulse','Isdpulse','Ileak','Idsleak','Idleak','Ron','Rdson','Rgint','Qgate','Qm','Qds','Irrm','Irrmax','Irrpk','Cjo','Capacitance','W','L','Z','H'},{'Drain-Source Voltage','Drain-Source Voltage','Drain-Source Voltage','Source-Drain Voltage','Source-Drain Voltage','Gate Threshold Voltage','Pulsed Drain-Source Current','Pulsed Source-Drain Current','Drain-Source Leakage Current','Drain-Source Leakage Current','Drain-Source Leakage Current','Drain-Source On-State Resistance','Drain-Source On-State Resistance','Internal Gate Resistance','Total Gate Charge','Gate-Drain Charge','Output Charge','Peak Reverse Recovery Current','Peak Reverse Recovery Current','Peak Reverse Recovery Current','Output Capacitance','Output Capacitance','Width','Length','Thickness','Thickness'})
-       paramNames = {'Drain-Source Voltage','Source-Drain Voltage','Gate-Source Voltage','Gate Threshold Voltage','Drain-Source Current','Source-Drain Current','Gate Current','Pulsed Drain-Source Current','Pulsed Source-Drain Current','Gate-Source Leakage Current','Drain-Source Leakage Current','Drain-Source On-State Resistance','Internal Gate Resistance','Total Gate Charge','Gate-Source Charge','Gate-Drain Charge','Output Charge','Reverse Recovery Charge','Reverse Recovery Time','Peak Reverse Recovery Current','Output Capacitance','Input Capacitance','Reverse Transfer Capacitance','Gate-Drain Capacitance','Drain-Source Capacitance','Gate-Source Capacitance','Turn-on Energy','Turn-off Energy','Coss Stored Energy','Junction-Case Thermal Resistance','Junction-Board Thermal Resistance','Junction-Ambient Thermal Resistance','Power Dissipation','Transconductance','Rise Time','Turn-On Delay Time','Fall Time','Turn-Off Delay Time','Junction Temperature','Case Temperature','Width','Length','Thickness'}
+       paramNames = {'Drain-Source Voltage','Source-Drain Voltage','Gate-Source Voltage','Gate Threshold Voltage','Drain-Source Current','Source-Drain Current','Gate Current','Pulsed Drain-Source Current','Pulsed Source-Drain Current','Gate-Source Leakage Current','Drain-Source Leakage Current','Drain-Source On-State Resistance','Internal Gate Resistance','Total Gate Charge','Gate-Source Charge','Gate-Drain Charge','Output Charge','Reverse Recovery Charge','Reverse Recovery Time','Peak Reverse Recovery Current','Output Capacitance','Input Capacitance','Reverse Transfer Capacitance','Gate-Drain Capacitance','Drain-Source Capacitance','Gate-Source Capacitance','Turn-on Energy','Turn-off Energy','Coss Stored Energy','Junction-Case Thermal Resistance','Junction-Board Thermal Resistance','Junction-Ambient Thermal Resistance','Power Dissipation','Transconductance','Rise Time','Turn-On Delay Time','Fall Time','Turn-Off Delay Time','Junction Temperature','Case Temperature','Width','Length','Thickness','Pulse Width','Transient Thermal Impedance'}
        knownTypes = {'en-nMOS', 'en-pMOS', 'dep-nMOS', 'dep-pMOS', 'en-npMOS', ...
             'HEMT', 'HFET', 'PT-IGBT', 'NPT-IGBT', 'nJFET', 'pJFET', 'NPN', 'PNP'}
         knownMaterials = {'Si', 'GaN', 'SiC', 'GaAs'}
@@ -75,11 +75,11 @@ classdef transistor < smps.component
                         if valid
                             if length(varargin{i+1}) == 1 && isnumeric(varargin{i+1})
                                 % single value --  typical
-                                param = componentTableData(transistor,name,varargin{i+1},[],[],[]);
+                                param = smps.components.componentTableData(obj,name,varargin{i+1},[],[],[]);
                                 obj.addParameter(param);
                             elseif length(varargin{i+1}) == 3 && isnumeric(varargin{i+1})
                                 % three values == [min typ max]
-                                param = componentTableData(transistor,name,varargin{i+1}(2),varargin{i+1}(3),varargin{i+1}(1),[]);
+                                param = smps.components.componentTableData(obj,name,varargin{i+1}(2),varargin{i+1}(3),varargin{i+1}(1),[]);
                                 obj.addParameter(param);
                             else
                                 error('not defined 2');
@@ -105,29 +105,41 @@ classdef transistor < smps.component
             %       always an equivalent when charged from 0 to Vds.
 
             graphs = [obj.graphs(:)];
-            CplotLoc = find(strcmp({graphs.yLabel}, 'Capacitance'),1,'last');
-            if isempty(CplotLoc)
-                CplotLoc = find(startsWith({graphs.yLabel}, 'Coss'),1,'last');
-            end
-            
-
-            if ~isempty(CplotLoc) 
-                if length(graphs(CplotLoc).dataLabels) >1
-                    curveLoc = strcmp(graphs(CplotLoc).dataLabels, 'Coss');
-                else 
-                    curveLoc = 1;
+            CplotCands = find(startsWith({graphs.yLabel}, 'Capacitance', 'IgnoreCase', true) | ...
+                startsWith({graphs.yLabel}, 'Coss', 'IgnoreCase', true));
+            CplotLoc = [];
+            curveLoc = [];
+            for ci = numel(CplotCands):-1:1
+                idxC = CplotCands(ci);
+                if length(graphs(idxC).dataLabels) > 1
+                    cl = find(strcmpi(graphs(idxC).dataLabels, 'Coss'), 1);
+                else
+                    cl = 1;
                 end
-                if ~isempty(curveLoc)
+                if ~isempty(cl)
+                    CplotLoc = idxC;
+                    curveLoc = cl;
+                    break;
+                end
+            end
 
-            
+            if ~isempty(CplotLoc) && ~isempty(curveLoc)
                     CossV = graphs(CplotLoc).plotData{curveLoc};
+                    % Deduplicate/sort Vds samples for steep vertical-drop curves
+                    [ux, ~, grp] = unique(CossV(:,1));
+                    if numel(ux) < size(CossV, 1)
+                        uy = accumarray(grp, CossV(:,2), [], @mean);
+                        CossV = [ux, uy];
+                    else
+                        CossV = sortrows(CossV, 1);
+                    end
         
                     if nargin == 2 || isempty(Vds) || Vds<0
                         Vds = max(CossV(:,1));
                     end
         
                     Vrange = CossV(:,1) < Vds;
-                    if sum(Vrange) < 10 || min(Vrange) > 0 || max(Vrange) < Vds
+                    if sum(Vrange) < 10 || min(Vrange) > 0 || max(CossV(:,1)) < Vds
                         %When operating with sparsely sampeld data over the
                         %Vds range
                         newV = linspace(0,Vds,max(10,sum(Vrange)));
@@ -141,7 +153,6 @@ classdef transistor < smps.component
                         Ceq = 2/Vds^2*trapz(CossV(Vrange,1), CossV(Vrange,1).*CossV(Vrange,2));
                     end
                     return
-                end
             end
             warning('Unable to locate Coss-vs-Vds plots in transistor graphs.')
 %             Ceq = obj.Coss.approx();
