@@ -1,5 +1,9 @@
 ### v0.4.1
 - Minor fixes to findValidSteadyState and ssRMS calculations
+- First AI-written code included
+- Updated prior +smps transition and conflicts with RF toolbox
+- New datasheet pdf comparison functions
+- Minor bugfixes
 
 ### v0.4
 - Moved to analytical jacobian calculation in findValidSteadyState
